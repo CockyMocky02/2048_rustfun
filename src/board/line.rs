@@ -16,7 +16,7 @@ impl<const N: usize> Line for [CellValue; N] {
     }
 }
 
-pub(super) struct Lineview<
+pub(super) struct LineView<
     'a,
     const ROWS: usize,
     const COLUMNS: usize,
@@ -30,25 +30,25 @@ pub(super) struct Lineview<
 
 
 impl<'a, const ROWS: usize, const COLUMNS: usize, const VERTICAL: bool, const REVERSED: bool>
-    Index<usize> for Lineview<'a, ROWS, COLUMNS, VERTICAL, REVERSED>
+    Index<usize> for LineView<'a, ROWS, COLUMNS, VERTICAL, REVERSED>
 {
     type Output = CellValue;
 
     fn index(&self, index: usize) -> &Self::Output {
-        self.board.get(self.position(index))
+        self.board.get_position_value(self.position(index))
     }
 }
 
 impl<'a, const ROWS: usize, const COLUMNS: usize, const VERTICAL: bool, const REVERSED: bool>
-    IndexMut<usize> for Lineview<'a, ROWS, COLUMNS, VERTICAL, REVERSED>
+    IndexMut<usize> for LineView<'a, ROWS, COLUMNS, VERTICAL, REVERSED>
 {
     fn index_mut(&mut self, index: usize) -> &mut Self::Output {
-        self.board.get_mut(self.position(index))
+        self.board.get_position_value_mut(self.position(index))
     }
 }
 
 impl<'a, const ROWS: usize, const COLUMNS: usize, const VERTICAL: bool, const REVERSED: bool> Line
-    for Lineview<'a, ROWS, COLUMNS, VERTICAL, REVERSED>
+    for LineView<'a, ROWS, COLUMNS, VERTICAL, REVERSED>
 {
     fn swap(&mut self, a: usize, b: usize) {
         let temp = self[a];
@@ -66,7 +66,7 @@ impl<'a, const ROWS: usize, const COLUMNS: usize, const VERTICAL: bool, const RE
 }
 
 impl<'a, const ROWS: usize, const COLUMNS: usize, const VERTICAL: bool, const REVERSED: bool>
-    Lineview<'a, ROWS, COLUMNS, VERTICAL, REVERSED>
+    LineView<'a, ROWS, COLUMNS, VERTICAL, REVERSED>
 {
     fn position(&self, index: usize) -> Position {
         // Use VERTICAL and REVERSED

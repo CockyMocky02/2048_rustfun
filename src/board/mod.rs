@@ -3,7 +3,7 @@ use std::fmt;
 mod line;
 mod movement;
 
-use line::Lineview;
+use line::LineView;
 use movement::apply_move;
 
 pub type CellValue = u8;
@@ -30,12 +30,16 @@ impl<const ROWS: usize, const COLUMNS: usize> Board<ROWS, COLUMNS> {
         }
     }
 
-    pub fn get(&self, pos: Position) -> &CellValue {
+    pub fn get_position_value(&self, pos: Position) -> &CellValue {
         &self.values[pos.0][pos.1]
     }
 
-    fn get_mut(&mut self, pos: Position) -> &mut CellValue {
+    pub(crate) fn get_position_value_mut(&mut self, pos: Position) -> &mut CellValue {
         &mut self.values[pos.0][pos.1]
+    }
+
+    pub fn get_values(&self) -> [[CellValue; COLUMNS]; ROWS] {
+        self.values
     }
 
     pub fn free_tiles(&self) -> usize {
@@ -72,7 +76,7 @@ impl<const ROWS: usize, const COLUMNS: usize> Board<ROWS, COLUMNS> {
         let line_count = if VERTICAL { COLUMNS } else { ROWS };
 
         for r in 0..line_count {
-            let mut line = Lineview::<ROWS, COLUMNS, VERTICAL, REVERSED> {
+            let mut line = LineView::<ROWS, COLUMNS, VERTICAL, REVERSED> {
                 idx: r,
                 board: self,
             };
@@ -103,10 +107,6 @@ impl<const ROWS: usize, const COLUMNS: usize> fmt::Display for Board<ROWS, COLUM
         Ok(())
     }
 }
-
-
-
-
 
 #[cfg(test)]
 mod tests {
