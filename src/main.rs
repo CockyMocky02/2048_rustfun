@@ -1,11 +1,11 @@
-#![allow(unused)]
 
-mod board;
-use board::Board;
+
+use rust_2048::board::{Board, Direction};
 
 fn main() {
-    //let mut board = Board::<4,4>::new();
-    //println!("{}",board);
+    let mut board = Board::<4, 4>::new();
 
-    let s = "Hello";
+    board.move_board(Direction::Left);
+
+    println!("{}", board);
 }
