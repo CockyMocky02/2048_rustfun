@@ -7,3 +7,4 @@ edition = "2024"
 eframe = { version = "0.38", features = ["wgpu"] }
 bytemuck = "1"
 rand = "0.10.4"
+itertools = "0.15.0"

@@ -9,7 +9,7 @@ use movement::apply_move;
 pub type CellValue = u8;
 pub type Position = (usize, usize);
 
-#[derive(PartialEq)]
+#[derive(PartialEq, Clone, Copy, Debug)]
 pub enum Direction {
     Up,
     Down,
@@ -40,6 +40,10 @@ impl<const ROWS: usize, const COLUMNS: usize> Board<ROWS, COLUMNS> {
 
     pub fn get_values(&self) -> [[CellValue; COLUMNS]; ROWS] {
         self.values
+    }
+
+    pub fn get_values_mut(&mut self) -> &mut [[CellValue; COLUMNS]; ROWS] {
+        &mut self.values
     }
 
     pub fn free_tiles(&self) -> usize {

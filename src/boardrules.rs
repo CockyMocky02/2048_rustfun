@@ -1,8 +1,8 @@
 use crate::board::{Board, CellValue};
 
 use rand::{
-    distr::{weighted::WeightedIndex, Distribution},
     RngExt,
+    distr::{Distribution, weighted::WeightedIndex},
 };
 
 pub type DistributionEntry = (usize, CellValue);

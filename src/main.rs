@@ -1,5 +1,3 @@
-
-
 use rust_2048::board::{Board, Direction};
 
 fn main() {
