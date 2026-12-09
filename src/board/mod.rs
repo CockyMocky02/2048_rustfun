@@ -17,7 +17,7 @@ pub enum Direction {
     Right,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Board<const ROWS: usize, const COLUMNS: usize> {
     values: [[CellValue; COLUMNS]; ROWS],
 }
