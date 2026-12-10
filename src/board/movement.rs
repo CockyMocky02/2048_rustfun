@@ -1,10 +1,11 @@
+use super::CellValue;
+
 use super::line::Line;
 
-
-
-pub(super) fn apply_move(line: &mut impl Line) -> bool {
+pub(super) fn apply_move(line: &mut impl Line) -> (bool,u32) {
     let mut something_changed = false;
     let mut write = 0;
+    let mut score_gain: u32 = 0;
 
     for read in 1..line.len() {
         if line[read] == 0 {
@@ -23,8 +24,8 @@ pub(super) fn apply_move(line: &mut impl Line) -> bool {
             line[write] += 1;
             line[read] = 0;
             something_changed = true;
+            score_gain += 1u32<<(line[write]);
             write += 1;
-
             continue;
         }
         // Both have values, not equal (if is optional)
@@ -39,7 +40,7 @@ pub(super) fn apply_move(line: &mut impl Line) -> bool {
         }
     }
 
-    something_changed
+    (something_changed,score_gain)
 }
 
 #[cfg(test)]
@@ -65,7 +66,7 @@ mod tests {
         for (input, expected, expected_changed) in cases {
             let mut line = input;
 
-            let changed = apply_move(&mut line);
+            let changed = apply_move(&mut line).0;
 
             assert_eq!(line, expected, "Input: {:?}", input);
             assert_eq!(changed, expected_changed, "Input: {:?}", input);

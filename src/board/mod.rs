@@ -1,4 +1,4 @@
-use std::fmt;
+use std::{cell::Cell, fmt};
 
 mod line;
 mod movement;
@@ -17,7 +17,7 @@ pub enum Direction {
     Right,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Board<const ROWS: usize, const COLUMNS: usize> {
     values: [[CellValue; COLUMNS]; ROWS],
 }
@@ -75,28 +75,79 @@ impl<const ROWS: usize, const COLUMNS: usize> Board<ROWS, COLUMNS> {
         self.values.iter_mut().map(move |row| &mut row[c])
     }
 
-    fn move_lines<const VERTICAL: bool, const REVERSED: bool>(&mut self) -> bool {
+    fn move_lines<const VERTICAL: bool, const REVERSED: bool>(&mut self) -> (bool,u32) {
         let mut changed = false;
         let line_count = if VERTICAL { COLUMNS } else { ROWS };
+        let mut score_gain: u32 = 0;
 
         for r in 0..line_count {
             let mut line = LineView::<ROWS, COLUMNS, VERTICAL, REVERSED> {
                 idx: r,
                 board: self,
             };
-
-            changed |= apply_move(&mut line);
+            let res = apply_move(&mut line);
+            changed |= res.0;
+            score_gain += res.1;
         }
-        changed
+        (changed,score_gain)
     }
 
-    pub fn move_board(&mut self, dir: Direction) -> bool {
+    pub fn move_board(&mut self, dir: Direction) -> (bool,u32) {
         match dir {
             Direction::Left => self.move_lines::<false, false>(),
             Direction::Right => self.move_lines::<false, true>(),
             Direction::Up => self.move_lines::<true, false>(),
             Direction::Down => self.move_lines::<true, true>(),
         }
+    }
+
+    fn transformed(&self, transpose: bool, flip_rows: bool, flip_columns: bool) -> Self {
+        assert!(!transpose || ROWS == COLUMNS);
+
+        let mut result = Self::new();
+
+        for r in 0..ROWS {
+            for c in 0..COLUMNS {
+                let src_r = if flip_rows { ROWS - 1 - r } else { r };
+
+                let src_c = if flip_columns { COLUMNS - 1 - c } else { c };
+
+                result.values[r][c] = if transpose {
+                    self.values[src_c][src_r]
+                } else {
+                    self.values[src_r][src_c]
+                };
+            }
+        }
+
+        result
+    }
+
+    pub fn canonicalized(&self) -> Self {
+        let mut canonical = *self;
+
+        for transpose in [false, true] {
+            if transpose && ROWS != COLUMNS {
+                continue;
+            }
+
+            for flip_rows in [false, true] {
+                for flip_columns in [false, true] {
+                    // Identity is already considered.
+                    if !transpose && !flip_rows && !flip_columns {
+                        continue;
+                    }
+
+                    let candidate = self.transformed(transpose, flip_rows, flip_columns);
+
+                    if candidate < canonical {
+                        canonical = candidate;
+                    }
+                }
+            }
+        }
+
+        canonical
     }
 }
 
@@ -122,7 +173,7 @@ mod tests {
             values: [[1, 0, 1, 2], [1, 1, 1, 1], [0, 0, 0, 1], [1, 2, 3, 4]],
         };
 
-        assert!(board.move_board(Direction::Left));
+        assert!(board.move_board(Direction::Left).0);
 
         assert_eq!(
             board.values,
@@ -146,7 +197,7 @@ mod tests {
         for (direction, expected) in cases {
             let mut board = original;
 
-            assert!(board.move_board(direction));
+            assert!(board.move_board(direction).0);
             assert_eq!(board.values, expected);
         }
     }
@@ -165,7 +216,7 @@ mod tests {
         ] {
             let mut board = original;
 
-            assert!(!board.move_board(direction));
+            assert!(!board.move_board(direction).0);
             assert_eq!(board.values, original.values);
         }
     }
@@ -176,7 +227,46 @@ mod tests {
             values: [[1, 1, 2, 0]],
         };
 
-        assert!(board.move_board(Direction::Left));
+        assert!(board.move_board(Direction::Left).0);
         assert_eq!(board.values, [[2, 2, 0, 0]]);
+    }
+
+    #[test]
+    fn test_canonical_square() {
+        let board = Board {
+            values: [[1, 2, 3], [4, 5, 6], [7, 8, 9]],
+        };
+
+        let canonical = board.canonicalized();
+
+        for transpose in [false, true] {
+            for flip_rows in [false, true] {
+                for flip_columns in [false, true] {
+                    let transformed = board.transformed(transpose, flip_rows, flip_columns);
+
+                    assert!(transformed.canonicalized() == canonical);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_canonical_rectangular() {
+        let board = Board {
+            values: [[6, 5, 4], [3, 2, 1]],
+        };
+
+        assert_eq!(board.canonicalized().values, [[1, 2, 3], [4, 5, 6],],);
+    }
+
+    #[test]
+    fn test_canonical_idempotent() {
+        let board = Board {
+            values: [[3, 1, 0], [4, 2, 5]],
+        };
+
+        let canonical = board.canonicalized();
+
+        assert!(canonical.canonicalized() == canonical);
     }
 }

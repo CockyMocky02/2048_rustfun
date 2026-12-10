@@ -1,14 +1,38 @@
 use rust_2048::{
-    board::{Board, Direction}, game::Game, strategy::{Strategy, expectimax::Expectimax, heuristic::{FreeTileScore, QuadraticScore, SnakeScore}},
+    board::{Board, Direction}, game::Game, strategy::{Strategy, expectimax::Expectimax, heuristic::{FreeTileScore, QuadraticScore, SnakeScore, XiaoScore}},
 };
 
-fn main() {
-    let mut game = Game::<4, 4>::new();
-    game.init();
-    let strategy = Expectimax::new(10, SnakeScore,0.01,false);
+use std::time::Instant;
 
-    while let Some(bestmove) = strategy.best_move(game.get_board(), game.get_rules()) {
-        game.step(bestmove);
+fn main() {
+    let mut game = Game::<4, 4>::standard_2048();
+    game.init();
+
+    let strategy =
+        Expectimax::new(40, XiaoScore, 0.001, false);
+
+    loop {
+        let start = Instant::now();
+
+        let bestmove = strategy.best_move(
+            game.get_board(),
+            game.get_rules(),
+        );
+
+        let elapsed = start.elapsed();
+
+        let Some(direction) = bestmove else {
+            break;
+        };
+
+        game.step(direction);
+
+        game.print_board();
+
+        println!(
+            "Search time: {:.2} ms",
+            elapsed.as_secs_f64() * 1000.0
+        );
     }
 
     println!("Game over!");
