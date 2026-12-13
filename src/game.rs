@@ -27,6 +27,10 @@ impl<const ROWS: usize, const COLUMNS: usize> Game<ROWS, COLUMNS> {
         println!("score: {}", self.score);
     }
 
+    pub fn get_score(&self) -> u32 {
+        self.score
+    }
+
     pub fn new(board: Board<ROWS, COLUMNS>, rules: BoardRules) -> Self {
         Self {
             board: board,
