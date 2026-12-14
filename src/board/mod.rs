@@ -6,6 +6,8 @@ mod movement;
 use line::LineView;
 use movement::apply_move;
 
+use crate::board::line::Line;
+
 pub type CellValue = u8;
 pub type Position = (usize, usize);
 
@@ -15,6 +17,10 @@ pub enum Direction {
     Down,
     Left,
     Right,
+}
+
+impl Direction {
+    pub const ALL: [Self; 4] = [Self::Up, Self::Down, Self::Left, Self::Right];
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -75,24 +81,55 @@ impl<const ROWS: usize, const COLUMNS: usize> Board<ROWS, COLUMNS> {
         self.values.iter_mut().map(move |row| &mut row[c])
     }
 
-    fn move_lines<const VERTICAL: bool, const REVERSED: bool>(&mut self) -> (bool,u32) {
+    pub fn has_legal_move(&self) -> bool {
+        // Your implementation
+        for col in 0..COLUMNS {
+            let line = LineView::<_,ROWS, COLUMNS, true, false> {
+                idx: col,
+                board: self,
+            };
+            if line[0] == 0 {
+                return true;
+            }
+
+            for i in 1..line.len() {
+                if line[i] == line[i - 1] || line[i] == 0 {
+                    return true;
+                }
+            }
+        }
+        for row in 0..ROWS {
+            let line = LineView::<_,ROWS, COLUMNS, false, false> {
+                idx: row,
+                board: self,
+            };
+            for i in 1..line.len() {
+                if line[i] == line[i - 1] || line[i] == 0 {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    fn move_lines<const VERTICAL: bool, const REVERSED: bool>(&mut self) -> (bool, u32) {
         let mut changed = false;
         let line_count = if VERTICAL { COLUMNS } else { ROWS };
         let mut score_gain: u32 = 0;
 
         for r in 0..line_count {
-            let mut line = LineView::<ROWS, COLUMNS, VERTICAL, REVERSED> {
+            let mut line = LineView::<_,ROWS, COLUMNS, VERTICAL, REVERSED> {
                 idx: r,
-                board: self,
+                board: &mut *self,
             };
             let res = apply_move(&mut line);
             changed |= res.0;
             score_gain += res.1;
         }
-        (changed,score_gain)
+        (changed, score_gain)
     }
 
-    pub fn move_board(&mut self, dir: Direction) -> (bool,u32) {
+    pub fn move_board(&mut self, dir: Direction) -> (bool, u32) {
         match dir {
             Direction::Left => self.move_lines::<false, false>(),
             Direction::Right => self.move_lines::<false, true>(),
@@ -208,12 +245,7 @@ mod tests {
             values: [[1, 2, 1], [2, 1, 2], [1, 2, 1]],
         };
 
-        for direction in [
-            Direction::Left,
-            Direction::Right,
-            Direction::Up,
-            Direction::Down,
-        ] {
+        for direction in Direction::ALL {
             let mut board = original;
 
             assert!(!board.move_board(direction).0);

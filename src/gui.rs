@@ -2,8 +2,14 @@
 
 use std::cmp::min;
 
-use eframe::egui;
-use rust_2048::{board::Direction, game::Game};
+use crate::{
+    board::{CellValue, Direction},
+    game::Game,
+};
+use eframe::{
+    egui::{self, Pos2},
+    epaint::Hsva,
+};
 
 pub struct GameApp<const ROWS: usize, const COLUMNS: usize> {
     game: Game<ROWS, COLUMNS>,
@@ -45,7 +51,7 @@ impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
                             for c in 0..COLUMNS {
                                 let value = self.game.get_board().get_position_value((r, c));
 
-                                draw_tile(ui, *value, square_side_length);
+                                self.draw_tile(ui, *value, square_side_length);
                             }
                         });
                     }
@@ -55,12 +61,7 @@ impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
     }
 
     fn bottom_ui(&mut self, ui: &mut egui::Ui) {
-        let directions = [
-            Direction::Up,
-            Direction::Down,
-            Direction::Left,
-            Direction::Right,
-        ];
+        let directions = Direction::ALL;
 
         let spacing_x = ui.spacing().item_spacing.x;
         let btn_count = directions.len() + 1;
@@ -85,11 +86,6 @@ impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
             if response.clicked() {
                 self.game.init();
             }
-
-            let (rect, response) = ui.allocate_exact_size(
-                egui::vec2(button_width, button_height),
-                egui::Sense::click(),
-            );
         });
     }
 
@@ -143,6 +139,88 @@ impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
         painter.rect_filled(score_rect, 2.0, egui::Color32::from_rgb(125, 125, 125));
         painter.galley(score_pos, galley, egui::Color32::WHITE);
     }
+
+    fn get_value_color(&self, value: CellValue) -> egui::Color32 {
+        if value == 0 {
+            return egui::Color32::LIGHT_GRAY;
+        }
+
+        // Tile count is the max value possible
+        let tile_count = (ROWS * COLUMNS) as f32;
+        let scale_value = ((value as f32) - 1.0) / (tile_count - 1.0);
+
+        let h = (scale_value / 0.85).min(1.0) * (280.0 / 360.0);
+        let s = 1.0;
+        let v = ((1.0 - scale_value) / 0.15).clamp(0.0, 1.0);
+
+        Hsva::new(h, s, v, 1.0).into()
+    }
+
+    fn draw_tile(&self, ui: &mut egui::Ui, value: CellValue, tile_size: f32) {
+        // Your implementation
+        let displayvalue = if value == 0 { 0 } else { 1u32 << value };
+
+        let (rect, _) =
+            ui.allocate_exact_size(egui::vec2(tile_size, tile_size), egui::Sense::hover());
+        let painter = ui.painter();
+
+        painter.rect_filled(rect, 8, self.get_value_color(value));
+        if displayvalue > 0 {
+            draw_outlined_text(
+                painter,
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                &format!("{}", displayvalue),
+                egui::FontId::proportional((24.0 / 80.0) * tile_size),
+                1.0,
+            );
+        }
+    }
+
+    fn handle_input(&mut self, ui: &egui::Ui) {
+        for dir in Direction::ALL {
+            let key = get_dir_key(dir);
+
+            if ui.input(|input| input.key_pressed(key)) {
+                self.game.step(dir);
+                // No two inputs at the same time!
+                return;
+            }
+        }
+
+        if ui.input(|input| input.key_pressed(egui::Key::R)) {
+            self.game.init();
+        }
+    }
+}
+
+fn draw_outlined_text(
+    painter: &egui::Painter,
+    pos: Pos2,
+    anchor: egui::Align2,
+    text: &str,
+    fontid: egui::FontId,
+    thickness: f32,
+) {
+    let galley = painter.layout_no_wrap(text.to_owned(), fontid, egui::Color32::WHITE);
+    let text_rect = anchor.anchor_size(pos, galley.size());
+
+    let adj_pos = text_rect.min;
+
+    for x in -1..=1 {
+        for y in -1..=1 {
+            if x == 0 && y == 0 {
+                continue;
+            }
+            painter.galley_with_override_text_color(
+                adj_pos + egui::vec2(thickness * x as f32, thickness * y as f32),
+                galley.clone(),
+                egui::Color32::BLACK,
+            );
+        }
+    }
+
+    painter.galley_with_override_text_color(adj_pos, galley, egui::Color32::WHITE);
 }
 
 fn get_dir_name(dir: Direction) -> &'static str {
@@ -154,21 +232,13 @@ fn get_dir_name(dir: Direction) -> &'static str {
     }
 }
 
-fn draw_tile(ui: &mut egui::Ui, value: u8, tile_size: f32) {
-    // Your implementation
-    let displayvalue = if value == 0 { 0 } else { 1u32 << value };
-
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(tile_size, tile_size), egui::Sense::hover());
-    let painter = ui.painter();
-
-    painter.rect_filled(rect, 8, egui::Color32::from_rgb(237, 194, 46));
-    painter.text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        format!("{}", displayvalue),
-        egui::FontId::proportional((24.0 / 80.0) * tile_size),
-        egui::Color32::from_rgb(255, 255, 255),
-    );
+fn get_dir_key(dir: Direction) -> egui::Key {
+    match dir {
+        Direction::Left => egui::Key::ArrowLeft,
+        Direction::Right => egui::Key::ArrowRight,
+        Direction::Up => egui::Key::ArrowUp,
+        Direction::Down => egui::Key::ArrowDown,
+    }
 }
 
 fn draw_hover_button(ui: &mut egui::Ui, desired_size: egui::Vec2, text: &str) -> egui::Response {
@@ -192,7 +262,8 @@ fn draw_hover_button(ui: &mut egui::Ui, desired_size: egui::Vec2, text: &str) ->
 
 impl<const ROWS: usize, const COLUMNS: usize> eframe::App for GameApp<ROWS, COLUMNS> {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
-        /**/
+        self.handle_input(ui);
+
         let side_panel_frame = egui::Frame::new()
             .fill(egui::Color32::from_rgb(250, 248, 239))
             .inner_margin(10);
@@ -219,7 +290,7 @@ impl<const ROWS: usize, const COLUMNS: usize> eframe::App for GameApp<ROWS, COLU
     }
 }
 
-fn main() -> eframe::Result {
+pub fn run() -> eframe::Result {
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([500.0, 600.0])

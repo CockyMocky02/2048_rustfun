@@ -206,12 +206,7 @@ impl<H: Heuristic> Expectimax<H> {
     ) -> ExpectimaxScore {
         let mut best_value = ExpectimaxScore::WORST;
 
-        let directions = [
-            Direction::Up,
-            Direction::Down,
-            Direction::Left,
-            Direction::Right,
-        ];
+        let directions = Direction::ALL;
 
         for direction in directions {
             let mut next_board = board;
@@ -262,12 +257,7 @@ impl<H: Heuristic> Strategy for Expectimax<H> {
 
         let depth = self.adaptive_depth(board);
 
-        let directions = [
-            Direction::Up,
-            Direction::Down,
-            Direction::Left,
-            Direction::Right,
-        ];
+        let directions = Direction::ALL;
 
         let mut best_direction = None;
         let mut best_score = ExpectimaxScore::WORST;

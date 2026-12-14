@@ -1,8 +1,8 @@
 use super::CellValue;
 
-use super::line::Line;
+use super::line::LineMut;
 
-pub(super) fn apply_move(line: &mut impl Line) -> (bool,u32) {
+pub(super) fn apply_move(line: &mut impl LineMut) -> (bool,u32) {
     let mut something_changed = false;
     let mut write = 0;
     let mut score_gain: u32 = 0;

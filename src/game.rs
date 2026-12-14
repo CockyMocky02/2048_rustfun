@@ -51,6 +51,17 @@ impl<const ROWS: usize, const COLUMNS: usize> Game<ROWS, COLUMNS> {
         }
     }
 
+    pub fn is_game_over(&self) -> bool {
+        for dir in Direction::ALL {
+            let mut temp_board = *self.get_board();
+            if temp_board.move_board(dir).0{
+                return false;
+            }
+        }
+
+        true
+    }
+
     pub fn init(&mut self) {
         self.score = 0;
         self.board = Board::<ROWS, COLUMNS>::new();
