@@ -1,5 +1,6 @@
 #![allow(unused)]
 
+use core::f64;
 use std::cmp::min;
 
 use crate::{
@@ -13,6 +14,7 @@ use eframe::{
 
 pub struct GameApp<const ROWS: usize, const COLUMNS: usize> {
     game: Game<ROWS, COLUMNS>,
+    gameover: bool,
 }
 
 impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
@@ -20,7 +22,10 @@ impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
         let mut game = Game::<ROWS, COLUMNS>::standard_2048();
         game.init();
         cc.egui_ctx.set_visuals(egui::Visuals::dark());
-        GameApp { game: game }
+        GameApp {
+            game: game,
+            gameover: false,
+        }
     }
     fn board_ui(&mut self, ui: &mut egui::Ui) {
         let layout =
@@ -42,7 +47,7 @@ impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
         // Tell it's centered!
         ui.with_layout(layout, |ui| {
             // Request a smaller region, because ui.horizontal consumes the entire width
-            ui.allocate_ui_with_layout(
+            let inner = ui.allocate_ui_with_layout(
                 board_size,
                 egui::Layout::top_down(egui::Align::Min),
                 |ui| {
@@ -57,6 +62,16 @@ impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
                     }
                 },
             );
+            if self.gameover {
+                let painter = ui.painter();
+                painter.rect_filled(
+                    inner.response.rect,
+                    5.0,
+                    egui::Color32::from_rgba_unmultiplied(0, 0, 0, 150),
+                );
+                painter.text(inner.response.rect.center(), egui::Align2::CENTER_CENTER, "Game over!", egui::FontId::proportional( (24.0 / 80.0) * square_side_length), egui::Color32::WHITE);
+            }
+
         });
     }
 
@@ -172,7 +187,8 @@ impl<const ROWS: usize, const COLUMNS: usize> GameApp<ROWS, COLUMNS> {
                 egui::Align2::CENTER_CENTER,
                 &format!("{}", displayvalue),
                 egui::FontId::proportional((24.0 / 80.0) * tile_size),
-                1.0,
+                1.5,
+                16,
             );
         }
     }
@@ -201,23 +217,26 @@ fn draw_outlined_text(
     text: &str,
     fontid: egui::FontId,
     thickness: f32,
+    steps: u32,
 ) {
     let galley = painter.layout_no_wrap(text.to_owned(), fontid, egui::Color32::WHITE);
     let text_rect = anchor.anchor_size(pos, galley.size());
 
     let adj_pos = text_rect.min;
 
-    for x in -1..=1 {
-        for y in -1..=1 {
-            if x == 0 && y == 0 {
-                continue;
-            }
-            painter.galley_with_override_text_color(
-                adj_pos + egui::vec2(thickness * x as f32, thickness * y as f32),
-                galley.clone(),
-                egui::Color32::BLACK,
-            );
-        }
+    for s in 0..steps {
+        let pi = std::f32::consts::PI;
+        let frac = (s as f32) / ((steps) as f32);
+        let angle = 2.0 * pi * frac;
+        painter.galley_with_override_text_color(
+            adj_pos
+                + egui::vec2(
+                    thickness * f32::cos(angle) as f32,
+                    thickness * f32::sin(angle) as f32,
+                ),
+            galley.clone(),
+            egui::Color32::BLACK,
+        );
     }
 
     painter.galley_with_override_text_color(adj_pos, galley, egui::Color32::WHITE);
@@ -262,6 +281,8 @@ fn draw_hover_button(ui: &mut egui::Ui, desired_size: egui::Vec2, text: &str) ->
 
 impl<const ROWS: usize, const COLUMNS: usize> eframe::App for GameApp<ROWS, COLUMNS> {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        self.gameover = self.game.is_game_over();
+
         self.handle_input(ui);
 
         let side_panel_frame = egui::Frame::new()
